@@ -1018,7 +1018,17 @@ export class WorkflowQueue {
       const nodeResponseId =
         isSubmitResume && priorPaused?.nodeResponseId ? priorPaused.nodeResponseId : getNanoid();
       // push run status messages
-      if (node.showStatus && !isInsideToolCall(this.runtimeControl)) {
+      const nodeStream = getWorkflowContext().nodeResponseSink.nodeStream;
+      if (nodeStream) {
+        nodeStream(
+          workflowSseEvent.flowNodeStatus(node.name, {
+            id: nodeResponseId,
+            parentId: this.data.nodeResponseParentId,
+            nodeId: node.nodeId,
+            moduleType: node.flowNodeType
+          })
+        );
+      } else if (node.showStatus && !isInsideToolCall(this.runtimeControl)) {
         getWorkflowContext().workflowStreamResponse?.(workflowSseEvent.flowNodeStatus(node.name));
       }
       const startTime = Date.now();

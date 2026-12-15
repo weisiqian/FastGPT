@@ -385,6 +385,7 @@ class ChatCompletionsV2Req(FastGPTRequestModel):
     variables: dict[str, Any] | None = Field(default=None, description="全局变量或插件输入")
     response_chat_item_id: str | None = Field(default=None, validation_alias=AliasChoices("response_chat_item_id", "responseChatItemId"), serialization_alias="responseChatItemId", description="自定义响应的 assistant 的消息 ID，如果不传入，则自动生成一个")
     detail: bool | None = Field(default=None, description="是否返回详细信息，包括 reasoning_content, tool_calls, usage 等")
+    stream_node_details: bool | None = Field(default=None, validation_alias=AliasChoices("stream_node_details", "streamNodeDetails"), serialization_alias="streamNodeDetails", description="仅 v2，需应用写权限和 stream、detail 同时开启。按执行 ID 追踪子节点及 AI 对话正文增量，默认关闭。")
     retain_dataset_cite: bool | None = Field(default=None, validation_alias=AliasChoices("retain_dataset_cite", "retainDatasetCite"), serialization_alias="retainDatasetCite", description="是否保留数据集引用")
     show_skill_references: bool | None = Field(default=None, validation_alias=AliasChoices("show_skill_references", "showSkillReferences"), serialization_alias="showSkillReferences", description="是否显示技能引用")
     interrupt_id: str | None = Field(default=None, validation_alias=AliasChoices("interrupt_id", "interruptId"), serialization_alias="interruptId", description="交互断点续跑时传入的服务端中断 ID；显式传入但已过期或不匹配将被明确拒绝")

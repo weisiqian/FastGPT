@@ -77,6 +77,8 @@ type Props = Pick<
 > & {
   histories: readonly HistoricalChatItemType[];
   workflowStreamResponse?: WorkflowResponseType;
+  /** 由鉴权后的 v2 入口显式开启。节点流与可见聊天回答按独立通道发送。 */
+  streamNodeDetails?: boolean;
   mode: WorkflowRuntimeControl['mode'];
   /** 可选覆盖叶子节点停止宽限期（毫秒），用于测试覆盖默认 1000ms。 */
   leafStopGraceMs?: number;
@@ -140,6 +142,7 @@ export async function dispatchWorkFlow({
   responseAllData,
   responseDetail,
   workflowStreamResponse,
+  streamNodeDetails,
   checkpointContext,
   debugResumeNodeIds,
   usageSource,
@@ -327,6 +330,7 @@ export async function dispatchWorkFlow({
 
     const nodeResponseSink = await profileStage({ event: 'wf.sink.create' }, () =>
       createWorkflowEntryNodeResponseSink({
+        nodeStream: streamNodeDetails ? gatedWorkflowStreamResponse : undefined,
         teamId: data.runningAppInfo.teamId,
         sourceType: data.runningAppInfo.sourceType,
         sourceId: data.runningAppInfo.sourceId,

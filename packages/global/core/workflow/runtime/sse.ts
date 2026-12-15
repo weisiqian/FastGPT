@@ -57,7 +57,12 @@ export type WorkflowSsePayloadMap = Omit<
   [SseResponseEventEnum.flowNodeStatus]: {
     status: 'running';
     name: string;
+    id?: string;
+    parentId?: string;
+    nodeId?: string;
+    moduleType?: string;
   };
+  [SseResponseEventEnum.flowNodeDelta]: { id: string; text: string };
   [SseResponseEventEnum.error]: Record<string, any>;
   [SseResponseEventEnum.workflowDuration]: { durationSeconds: number };
   [SseResponseEventEnum.chatTitle]: { title: string };
@@ -194,14 +199,26 @@ export const workflowSseEvent = {
   /**
    * 输出工作流节点运行状态，前端据此展示当前正在执行的节点名称。
    */
-  flowNodeStatus(name: string): WorkflowTypedSseEvent<SseResponseEventEnum.flowNodeStatus> {
+  flowNodeStatus(
+    name: string,
+    execution?: { id: string; parentId?: string; nodeId: string; moduleType: string }
+  ): WorkflowTypedSseEvent<SseResponseEventEnum.flowNodeStatus> {
     return {
       event: SseResponseEventEnum.flowNodeStatus,
       data: {
         status: 'running',
-        name
+        name,
+        ...execution
       }
     };
+  },
+
+  /** 独立的正文增量，仅供有权限的节点追踪使用，不改变 chat 的 answer。 */
+  flowNodeDelta(
+    id: string,
+    text: string
+  ): WorkflowTypedSseEvent<SseResponseEventEnum.flowNodeDelta> {
+    return { event: SseResponseEventEnum.flowNodeDelta, data: { id, text } };
   },
 
   /**

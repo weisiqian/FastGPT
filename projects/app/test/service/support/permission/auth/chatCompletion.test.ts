@@ -102,6 +102,7 @@ describe('authChatCompletionHeaderRequest', () => {
     expect(result.teamId).toBe(owner.teamId);
     expect(result.apikey).toBe('test-api-key');
     expect(result.canReadModerationRecords).toBe(false);
+    expect(result.canStreamNodeDetails).toBe(false);
     expect(result.showSkillReferences).toBe(true);
     expect(vi.mocked(authCert)).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -258,6 +259,7 @@ describe('authChatCompletionHeaderRequest', () => {
     expect(String(result.app._id)).toBe(String(boundApp._id));
     expect(result.teamId).toBe(owner.teamId);
     expect(result.tmbId).toBe(owner.tmbId);
+    expect(result.canStreamNodeDetails).toBe(false);
   });
 
   it('ignores a foreign body appId and executes the app API key binding', async () => {
@@ -293,7 +295,6 @@ describe('authChatCompletionHeaderRequest', () => {
         } as any,
         appId: String(app._id),
         authProxy: {
-          username: 'completion-header-owner-proxy-app-per',
           tmbId: member.tmbId
         }
       })
@@ -349,6 +350,7 @@ describe('authChatCompletionHeaderRequest', () => {
     expect(appKeyAuth.hasVerifiedMember).toBe(false);
 
     const appKeyInvoke = prepareSystemToolInvoke({
+      toolId: 'dataset-read',
       appId: String(appKeyAuth.app._id),
       chatId: 'chat-app-key',
       uId: 'biz-user-1',
@@ -378,6 +380,7 @@ describe('authChatCompletionHeaderRequest', () => {
     expect(personalKeyAuth.hasVerifiedMember).toBe(true);
 
     const personalKeyInvoke = prepareSystemToolInvoke({
+      toolId: 'dataset-read',
       appId: String(personalKeyAuth.app._id),
       chatId: 'chat-personal-key',
       uId: personalKeyAuth.tmbId,

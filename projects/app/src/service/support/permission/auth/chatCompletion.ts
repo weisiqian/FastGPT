@@ -149,6 +149,7 @@ export const authChatCompletionHeaderRequest = async ({
         ? { type: ChatSourceEnum.api, id: apiKeyId }
         : { type: ChatSourceEnum.online },
     canReadModerationRecords: permission.hasWritePer,
+    canStreamNodeDetails: permission.hasWritePer,
     responseAllData: true,
     showCite: true,
     showSkillReferences,

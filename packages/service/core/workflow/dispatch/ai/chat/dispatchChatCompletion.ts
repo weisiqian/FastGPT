@@ -157,6 +157,9 @@ export const dispatchChatCompletion = async (props: ChatProps): Promise<ChatResp
     const requestStartTime = Date.now();
     let firstTokenTime: number | undefined; // 首个模型输出 token 到达时刻(含思考)
 
+    // 节点追踪只传模型正文，不转发思考过程，也不改变 isResponseAnswerText 控制的会话输出。
+    const executionId = props.nodeResponseParentId;
+    let streamed = false;
     const {
       completeMessages,
       reasoningText,
@@ -171,7 +174,7 @@ export const dispatchChatCompletion = async (props: ChatProps): Promise<ChatResp
       fileContext: getWorkflowFileContext(),
       body: {
         model: modelConstantsData,
-        stream,
+        stream: stream || Boolean(workflowContext.nodeResponseSink.nodeStream),
         messages: preparedMessages,
         temperature,
         max_tokens,
@@ -202,10 +205,21 @@ export const dispatchChatCompletion = async (props: ChatProps): Promise<ChatResp
       onStreaming({ text }) {
         if (isWorkflowStopping(workflowContext)) return;
         firstTokenTime ??= Date.now();
+        const nodeStream = workflowContext.nodeResponseSink.nodeStream;
+        if (executionId && text && nodeStream) {
+          streamed = true;
+          nodeStream(workflowSseEvent.flowNodeDelta(executionId, text));
+        }
         if (!isResponseAnswerText) return;
         workflowStreamResponse?.(workflowSseEvent.answerDelta(text));
       }
     });
+    // 部分模型仅返回完整结果，此时发送一次正文，客户端无需从 historyPreview 猜测输出。
+    if (executionId && !streamed && answerText && !error && !isWorkflowStopping(workflowContext)) {
+      workflowContext.nodeResponseSink.nodeStream?.(
+        workflowSseEvent.flowNodeDelta(executionId, answerText)
+      );
+    }
     if (responseEmptyTip) {
       return getNodeErrResponse({
         error: responseEmptyTip,

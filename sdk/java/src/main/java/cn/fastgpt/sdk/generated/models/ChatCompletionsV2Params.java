@@ -46,6 +46,9 @@ public final class ChatCompletionsV2Params {
   @JsonProperty("detail")
   private final JsonField<Boolean> detail;
 
+  @JsonProperty("streamNodeDetails")
+  private final JsonField<Boolean> streamNodeDetails;
+
   @JsonProperty("retainDatasetCite")
   private final JsonField<Boolean> retainDatasetCite;
 
@@ -72,6 +75,7 @@ public final class ChatCompletionsV2Params {
     this.variables = builder.variables;
     this.responseChatItemId = builder.responseChatItemId;
     this.detail = builder.detail;
+    this.streamNodeDetails = builder.streamNodeDetails;
     this.retainDatasetCite = builder.retainDatasetCite;
     this.showSkillReferences = builder.showSkillReferences;
     this.interruptId = builder.interruptId;
@@ -93,6 +97,7 @@ public final class ChatCompletionsV2Params {
     b.variables = this.variables;
     b.responseChatItemId = this.responseChatItemId;
     b.detail = this.detail;
+    b.streamNodeDetails = this.streamNodeDetails;
     b.retainDatasetCite = this.retainDatasetCite;
     b.showSkillReferences = this.showSkillReferences;
     b.interruptId = this.interruptId;
@@ -159,6 +164,14 @@ public final class ChatCompletionsV2Params {
   }
 
   /**
+   * 仅 v2，需应用写权限和 stream、detail 同时开启。按执行 ID 追踪子节点及 AI 对话正文增量，默认关闭。
+   */
+  @JsonProperty("streamNodeDetails")
+  public JsonField<Boolean> streamNodeDetails() {
+    return streamNodeDetails;
+  }
+
+  /**
    * 是否保留数据集引用
    */
   @JsonProperty("retainDatasetCite")
@@ -212,6 +225,7 @@ public final class ChatCompletionsV2Params {
     private JsonField<Map<String, Object>> variables = JsonField.ofMissing();
     private JsonField<String> responseChatItemId = JsonField.ofMissing();
     private JsonField<Boolean> detail = JsonField.ofMissing();
+    private JsonField<Boolean> streamNodeDetails = JsonField.ofMissing();
     private JsonField<Boolean> retainDatasetCite = JsonField.ofMissing();
     private JsonField<Boolean> showSkillReferences = JsonField.ofMissing();
     private JsonField<String> interruptId = JsonField.ofMissing();
@@ -379,6 +393,29 @@ public final class ChatCompletionsV2Params {
 
     public Builder omitDetail() {
       this.detail = JsonField.ofMissing();
+      return this;
+    }
+
+    /**
+     * 仅 v2，需应用写权限和 stream、detail 同时开启。按执行 ID 追踪子节点及 AI 对话正文增量，默认关闭。
+     */
+    public Builder streamNodeDetails(Boolean value) {
+      this.streamNodeDetails = JsonField.ofNullable(value);
+      return this;
+    }
+
+    public Builder streamNodeDetailsField(JsonField<Boolean> field) {
+      this.streamNodeDetails = field == null ? JsonField.ofMissing() : field;
+      return this;
+    }
+
+    public Builder streamNodeDetailsNull() {
+      this.streamNodeDetails = JsonField.ofNull();
+      return this;
+    }
+
+    public Builder omitStreamNodeDetails() {
+      this.streamNodeDetails = JsonField.ofMissing();
       return this;
     }
 

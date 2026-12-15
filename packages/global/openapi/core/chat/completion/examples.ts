@@ -284,6 +284,13 @@ export const getChatCompletionResponseExamples = (version: CompletionExampleVers
     ...(version === 'v2'
       ? [
           {
+            name: 'flowNodeDelta',
+            label: '节点正文增量',
+            description:
+              '仅在有权限且启用 streamNodeDetails 时返回。按执行 id 累加，不包含推理过程。',
+            data: { id: 'response-ai-child-1', text: '已找到相关资料' }
+          },
+          {
             name: 'flowNodeResponse',
             label: '节点响应',
             description:

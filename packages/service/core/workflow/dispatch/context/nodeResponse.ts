@@ -5,7 +5,10 @@ import {
   getNodeResponseIdentityKey,
   normalizeNodeResponseChildren
 } from '@fastgpt/global/core/chat/utils/mergeNode';
-import { workflowSseEvent } from '@fastgpt/global/core/workflow/runtime/sse';
+import {
+  workflowSseEvent,
+  type WorkflowResponseType
+} from '@fastgpt/global/core/workflow/runtime/sse';
 import {
   createWorkflowNodeResponseWriter,
   type WorkflowNodeResponseWriter
@@ -78,6 +81,8 @@ export type WorkflowNodeResponseOutputLike = {
 
 /** 当前流程的完整响应能力；无输出时也保留独立 summary 和派生能力。 */
 export type WorkflowNodeResponseContext = {
+  /** 节点专用输出，继承父作用域的发布限制和停止闸门。 */
+  readonly nodeStream?: WorkflowResponseType;
   publish: WorkflowNodeResponseOutputLike['publish'];
   readonly hasOutput: boolean;
   readonly workflowRuntimeSummary: WorkflowRuntimeSummaryType;
@@ -95,6 +100,7 @@ export const createWorkflowNodeResponseActivity = (): WorkflowNodeResponseActivi
  */
 export const createWorkflowEntryNodeResponseSink = (
   props: WorkflowNodeResponseScopeOptions & {
+    nodeStream?: WorkflowResponseType;
     apiVersion?: 'v1' | 'v2';
     responseAllData?: boolean;
     responseDetail?: boolean;
@@ -149,6 +155,12 @@ export const createWorkflowEntryNodeResponseSink = (
 /** 当前 workflow 层的 summary 与 response 上下文；底层 output 在请求内共享。 */
 class WorkflowNodeResponseScope implements WorkflowNodeResponseContext {
   private readonly output?: WorkflowNodeResponseOutputLike;
+  private readonly stream?: WorkflowResponseType;
+
+  /** 节点禁发和已结束的作用域均不可通过独立通道写入。 */
+  get nodeStream() {
+    return this.emit && !this.isBlocked?.() && !this.output?.isClosed?.() ? this.stream : undefined;
+  }
   readonly workflowRuntimeSummary: WorkflowRuntimeSummaryType;
   private readonly defaultParentId?: string;
   private readonly record: boolean;
@@ -159,6 +171,7 @@ class WorkflowNodeResponseScope implements WorkflowNodeResponseContext {
 
   constructor({
     output,
+    nodeStream,
     workflowRuntimeSummary,
     defaultParentId,
     record = true,
@@ -167,6 +180,7 @@ class WorkflowNodeResponseScope implements WorkflowNodeResponseContext {
     isBlocked
   }: {
     output?: WorkflowNodeResponseOutputLike;
+    nodeStream?: WorkflowResponseType;
     workflowRuntimeSummary: WorkflowRuntimeSummaryType;
     defaultParentId?: string;
     record?: boolean;
@@ -175,6 +189,7 @@ class WorkflowNodeResponseScope implements WorkflowNodeResponseContext {
     isBlocked?: () => boolean;
   }) {
     this.output = output;
+    this.stream = nodeStream;
     this.workflowRuntimeSummary = workflowRuntimeSummary;
     this.defaultParentId = defaultParentId;
     this.record = record;
@@ -232,6 +247,7 @@ class WorkflowNodeResponseScope implements WorkflowNodeResponseContext {
 
     return new WorkflowNodeResponseScope({
       output: this.output,
+      nodeStream: this.stream,
       workflowRuntimeSummary: overrides.workflowRuntimeSummary ?? this.workflowRuntimeSummary,
       defaultParentId:
         'defaultParentId' in overrides ? overrides.defaultParentId : this.defaultParentId,
@@ -279,9 +295,11 @@ class WorkflowNodeResponseOutput implements WorkflowNodeResponseOutputLike {
   async publish(inputs: WorkflowNodeResponseInput[]): Promise<ChatHistoryItemResType[]> {
     if (this.closed || inputs.length === 0) return [];
 
-    // 发布时捕获当前运行的通道，不能固定根 writer，也不能在禁流时回退到根。
-    // 无 ALS 的受控持久化调用仍可保存详情；只有 emit 且存在当前 writer 才发 SSE。
-    const workflowStreamResponse = WorkflowContext.getStore()?.workflowStreamResponse;
+    // 当前作用域显式订阅节点流时使用该通道，避免和常规对话流重复发送。
+    // 普通请求仍遵守子流程的禁流策略，无 ALS 的受控调用只保存详情。
+    const context = WorkflowContext.getStore();
+    const workflowStreamResponse =
+      context?.nodeResponseSink.nodeStream ?? context?.workflowStreamResponse;
     const responses = inputs.map(({ response, parentId }) => {
       const normalizedParentId = response.parentId ?? parentId;
 

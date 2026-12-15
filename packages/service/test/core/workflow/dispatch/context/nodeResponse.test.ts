@@ -9,6 +9,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { FlowNodeTypeEnum } from '@fastgpt/global/core/workflow/node/constant';
 import { SseResponseEventEnum } from '@fastgpt/global/core/workflow/runtime/constants';
+import { workflowSseEvent } from '@fastgpt/global/core/workflow/runtime/sse';
 import type { ChatHistoryItemResType } from '@fastgpt/global/core/chat/type';
 import {
   createWorkflowEntryNodeResponseSink,
@@ -23,6 +24,49 @@ const createWriter = () => ({
 });
 
 describe('createWorkflowEntryNodeResponseSink', () => {
+  it('显式开启的节点流在子流程关闭聊天输出时仍按执行 ID 发送，继承禁发、停止和关闭约束', async () => {
+    const nodeStream = vi.fn();
+    const writer = createWriter();
+    const root = createWorkflowEntryNodeResponseSink({
+      writer: writer as any,
+      apiVersion: 'v2',
+      nodeStream
+    });
+    const child = root.getChildContext({ defaultParentId: 'parent' });
+    const execution = {
+      id: 'child',
+      parentId: 'parent',
+      nodeId: 'template',
+      moduleType: FlowNodeTypeEnum.chatNode
+    };
+    const start = workflowSseEvent.flowNodeStatus('生成', execution);
+    await runWithTestWorkflowContext(
+      {
+        fileContext: await createTestWorkflowFileContext(),
+        mcpClientMemory: {},
+        checkIsStopping: () => false,
+        workflowStreamResponse: undefined,
+        nodeResponseSink: child
+      },
+      async () => {
+        child.nodeStream?.(start);
+        await child.publish([{ response: { ...execution, moduleName: '生成' } }]);
+      }
+    );
+    expect(start.data).toMatchObject(execution);
+    expect(nodeStream).toHaveBeenCalledTimes(2);
+    expect(nodeStream.mock.calls[1][0]).toMatchObject({
+      event: SseResponseEventEnum.flowNodeResponse,
+      data: execution
+    });
+    expect(
+      child.getChildContext({ emit: false }).getChildContext({ emit: true }).nodeStream
+    ).toBeUndefined();
+    expect(child.getChildContext({ isBlocked: () => true }).nodeStream).toBeUndefined();
+    await root.close();
+    expect(child.nodeStream).toBeUndefined();
+  });
+
   it.each([
     { scopeEmit: true, itemEmit: true, channel: true, record: true, sends: 1 },
     { scopeEmit: false, itemEmit: true, channel: true, record: true, sends: 0 },

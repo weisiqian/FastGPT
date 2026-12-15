@@ -531,6 +531,8 @@ export type ChatCompletionsV2Req = {
   responseChatItemId?: string;
   /** 是否返回详细信息，包括 reasoning_content, tool_calls, usage 等 */
   detail?: boolean;
+  /** 仅 v2，需应用写权限和 stream、detail 同时开启。按执行 ID 追踪子节点及 AI 对话正文增量，默认关闭。 */
+  streamNodeDetails?: boolean;
   /** 是否保留数据集引用 */
   retainDatasetCite?: boolean;
   /** 是否显示技能引用 */

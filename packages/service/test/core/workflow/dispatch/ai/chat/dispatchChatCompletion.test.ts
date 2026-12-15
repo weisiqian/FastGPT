@@ -32,6 +32,7 @@ import { WorkflowVariableState } from '@fastgpt/service/core/workflow/dispatch/c
 
 const fixture = vi.hoisted(() => ({
   requestMock: vi.fn(),
+  nodeStream: undefined as ReturnType<typeof vi.fn> | undefined,
   useRealFileFlow: false,
   useRealDatasetCite: false,
   mockInputFiles: [] as Array<{ type: string; url: string; name?: string }>,
@@ -113,6 +114,7 @@ vi.mock('@fastgpt/service/core/workflow/dispatch/context', async (importOriginal
         ? actual.getWorkflowContext()
         : {
             checkIsStopping: () => false,
+            nodeResponseSink: { nodeStream: fixture.nodeStream },
             fileContext: { limits: { maxFileAmount: 20, maxBytesPerFile: 1024 } }
           }
   };
@@ -404,6 +406,48 @@ describe('dispatchChatCompletion media file inputs', () => {
       usagePush: vi.fn()
     };
   };
+
+  it.each([true, false])(
+    '禁用对话输出时单独追踪节点正文，保留计费并兼容非流式模型 %s',
+    async (incremental) => {
+      const send = vi.fn();
+      fixture.nodeStream = send;
+      try {
+        requestMock.mockImplementationOnce(async ({ body, onStreaming, onReasoning }) => {
+          expect(body.stream).toBe(true);
+          onReasoning({ text: '不可进入节点正文' });
+          if (incremental) {
+            onStreaming({ text: '甲' });
+            onStreaming({ text: '乙' });
+          }
+          return {
+            completeMessages: [],
+            answerText: '甲乙',
+            finish_reason: 'stop',
+            requestId: 'req',
+            usage: { inputTokens: 13, outputTokens: 4 }
+          };
+        });
+        const result = await dispatchChatCompletion({
+          ...createMediaChatProps({
+            bindFileUrlInput: false,
+            params: { isResponseAnswerText: false }
+          }),
+          nodeResponseParentId: 'execution'
+        });
+        expect(result[DispatchNodeResponseKeyEnum.answerText]).toBeUndefined();
+        expect(result[DispatchNodeResponseKeyEnum.nodeResponse]).toMatchObject({ outputTokens: 4 });
+        expect(send.mock.calls.map(([event]) => event)).toEqual(
+          (incremental ? ['甲', '乙'] : ['甲乙']).map((text) => ({
+            event: 'flowNodeDelta',
+            data: { id: 'execution', text }
+          }))
+        );
+      } finally {
+        fixture.nodeStream = undefined;
+      }
+    }
+  );
 
   it('仅音频文件名命中模型输入审核时在调用模型前拦截，且历史与被过滤附件免审', async () => {
     fixture.useRealFileFlow = true;

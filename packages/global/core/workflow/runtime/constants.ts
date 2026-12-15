@@ -5,6 +5,7 @@ export enum SseResponseEventEnum {
   answer = 'answer', // animation stream
   fastAnswer = 'fastAnswer', // direct answer text, not animation
   flowNodeStatus = 'flowNodeStatus', // update node status
+  flowNodeDelta = 'flowNodeDelta', // 单个节点的增量输出，不属于会话回答
   flowNodeResponse = 'flowNodeResponse', // node response
 
   toolCall = 'toolCall', // tool start

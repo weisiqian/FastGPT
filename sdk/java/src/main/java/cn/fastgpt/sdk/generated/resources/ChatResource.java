@@ -58,6 +58,7 @@ public class ChatResource {
    * - `detail=false, stream=true`：返回兼容 GPT 的 SSE 流，只包含答案 chunk 和结束标记。
    * - `detail=true, stream=false`：在 JSON 中额外包含 `responseData`（各节点详细信息）和 `newVariables`。
    * - `detail=true, stream=true`：返回多 event 的 SSE 流（`answer` / `flowNodeStatus` / `flowNodeResponse` / `workflowDuration` 等）。
+   * - 有应用写权限的账号或个人密钥可额外传 `streamNodeDetails=true`，响应头 `X-FastGPT-Node-Stream: 1` 表示已启用。`flowNodeStatus` 包含执行 id、父执行 parentId、模板 nodeId 和 moduleType。按执行 id 拼接 `flowNodeDelta.text`，以 `flowNodeResponse` 核对结果。子节点增量不参与最终回答拼接。外链和应用密钥不开放此选项。
    * Share 调用沿用相同的逐条事件协议，但会先按分享配置过滤公共字段；引用、运行状态和技能引用分别受 `showCite`、`showRunningStatus`、`showSkillReferences` 控制，知识库源文件下载仍受分享下载权限控制。
    * **交互节点**
    * 如果工作流中包含交互节点，需要设置 `detail=true`：
@@ -93,6 +94,7 @@ public class ChatResource {
    * - `detail=false, stream=true`：返回兼容 GPT 的 SSE 流，只包含答案 chunk 和结束标记。
    * - `detail=true, stream=false`：在 JSON 中额外包含 `responseData`（各节点详细信息）和 `newVariables`。
    * - `detail=true, stream=true`：返回多 event 的 SSE 流（`answer` / `flowNodeStatus` / `flowNodeResponse` / `workflowDuration` 等）。
+   * - 有应用写权限的账号或个人密钥可额外传 `streamNodeDetails=true`，响应头 `X-FastGPT-Node-Stream: 1` 表示已启用。`flowNodeStatus` 包含执行 id、父执行 parentId、模板 nodeId 和 moduleType。按执行 id 拼接 `flowNodeDelta.text`，以 `flowNodeResponse` 核对结果。子节点增量不参与最终回答拼接。外链和应用密钥不开放此选项。
    * Share 调用沿用相同的逐条事件协议，但会先按分享配置过滤公共字段；引用、运行状态和技能引用分别受 `showCite`、`showRunningStatus`、`showSkillReferences` 控制，知识库源文件下载仍受分享下载权限控制。
    * **交互节点**
    * 如果工作流中包含交互节点，需要设置 `detail=true`：

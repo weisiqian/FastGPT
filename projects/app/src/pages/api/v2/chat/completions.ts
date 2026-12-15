@@ -154,6 +154,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       publishSource,
       apikey,
       responseAllData,
+      canStreamNodeDetails,
       canReadModerationRecords,
       outLinkUserId = customUid,
       hasVerifiedMember,
@@ -367,6 +368,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       return;
     }
 
+    // 节点正文可能包含不展示给聊天用户的中间结果。仅向有写权限且显式请求的调用者开放。
+    const streamNodeDetails = Boolean(
+      stream && detail && completionBody.streamNodeDetails && canStreamNodeDetails && !shareId
+    );
+    if (streamNodeDetails) res.setHeader('X-FastGPT-Node-Stream', '1');
+
     streamResponseContext = await createWorkflowStreamResponseContext({
       req,
       res,
@@ -462,6 +469,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
         responseWrite: streamResponseContext.responseWrite,
         canReadModerationRecords
       }),
+      streamNodeDetails,
       responseAllData,
       responseDetail: showCite,
       nodeResponseWriteConfig: {
@@ -706,6 +714,7 @@ const authShareChat = async ({
     apikey: '',
     authType,
     canReadModerationRecords: false,
+    canStreamNodeDetails: false,
     // 工作流工具的分享运行需要把完整节点链路返回给运行面板；普通对话仍按公开字段过滤。
     responseAllData: app.type === AppTypeEnum.workflowTool,
     showCite,

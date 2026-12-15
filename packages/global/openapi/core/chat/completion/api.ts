@@ -98,6 +98,10 @@ const CompletionsBodySchema = WebCompletionsSchema.extend({
   detail: nullishToUndefined(z.boolean().default(false)).meta({
     description: '是否返回详细信息，包括 reasoning_content, tool_calls, usage 等'
   }),
+  streamNodeDetails: z.boolean().optional().meta({
+    description:
+      '仅 v2，需应用写权限和 stream、detail 同时开启。按执行 ID 追踪子节点及 AI 对话正文增量，默认关闭。'
+  }),
   retainDatasetCite: nullishToUndefined(z.boolean().default(false)).meta({
     description: '是否保留数据集引用'
   }),
@@ -247,6 +251,9 @@ export const AuthResponseSchema = z.object({
   apikey: z.string().optional().meta({ description: 'API密钥' }),
   canReadModerationRecords: z.boolean().optional().meta({
     description: '是否具有应用写权限，可查看节点审核详情；未提供时不开放'
+  }),
+  canStreamNodeDetails: z.boolean().optional().meta({
+    description: '是否可订阅嵌套节点和 AI 对话正文；未提供时不开放'
   }),
   responseAllData: z.boolean().meta({
     description: '是否返回所有数据'

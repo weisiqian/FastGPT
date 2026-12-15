@@ -188,6 +188,7 @@ const CHAT_COMPLETIONS_V2_SPEC: OperationSpec = {
     'variables',
     'responseChatItemId',
     'detail',
+    'streamNodeDetails',
     'retainDatasetCite',
     'showSkillReferences',
     'interruptId',
